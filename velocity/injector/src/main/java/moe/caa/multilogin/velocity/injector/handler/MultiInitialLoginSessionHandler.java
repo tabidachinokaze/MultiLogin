@@ -13,7 +13,6 @@ import com.velocitypowered.proxy.protocol.packet.EncryptionResponsePacket;
 import com.velocitypowered.proxy.protocol.packet.ServerLoginPacket;
 import lombok.Getter;
 import moe.caa.multilogin.api.internal.auth.AuthResult;
-import moe.caa.multilogin.api.profile.GameProfile;
 import moe.caa.multilogin.api.internal.logger.LoggerProvider;
 import moe.caa.multilogin.api.internal.main.MultiCoreAPI;
 import moe.caa.multilogin.api.internal.skinrestorer.SkinRestorerResult;
@@ -21,6 +20,7 @@ import moe.caa.multilogin.api.internal.util.reflect.Accessor;
 import moe.caa.multilogin.api.internal.util.reflect.EnumAccessor;
 import moe.caa.multilogin.api.internal.util.reflect.NoSuchEnumException;
 import moe.caa.multilogin.api.internal.util.reflect.ReflectUtil;
+import moe.caa.multilogin.api.profile.GameProfile;
 import moe.caa.multilogin.core.auth.LoginAuthResult;
 import net.kyori.adventure.text.Component;
 
@@ -132,7 +132,8 @@ public class MultiInitialLoginSessionHandler {
                         VelocityServer.class,
                         LoginInboundConnection.class,
                         com.velocitypowered.api.util.GameProfile.class,
-                        boolean.class
+                        boolean.class,
+                        String.class
                 )
         ));
     }
@@ -216,10 +217,16 @@ public class MultiInitialLoginSessionHandler {
                             GameProfile finalGameProfile = gameProfile;
                             mcConnection.getChannel().eventLoop().submit(() -> {
                                 try {
-                                    this.mcConnection.setActiveSessionHandler(StateRegistry.LOGIN,
+                                    this.mcConnection.setActiveSessionHandler(
+                                            StateRegistry.LOGIN,
                                             (AuthSessionHandler) authSessionHandler_allArgsConstructor.invoke(
-                                                    this.server, inbound, generateGameProfile(finalGameProfile), true
-                                            ));
+                                                    this.server,
+                                                    inbound,
+                                                    generateGameProfile(finalGameProfile),
+                                                    true,
+                                                    serverId
+                                            )
+                                    );
                                 } catch (Throwable e) {
                                     throw new RuntimeException(e);
                                 }
@@ -229,7 +236,7 @@ public class MultiInitialLoginSessionHandler {
                             this.inbound.disconnect(Component.text(result.getKickMessage()));
                         }
                     }
-                } catch (Throwable e){
+                } catch (Throwable e) {
                     LoggerProvider.getLogger().error("An exception occurred while processing validation results.", e);
                     if (isEncrypted()) {
                         getInbound().disconnect(Component.text(multiCoreAPI.getLanguageHandler().getMessage("auth_error")));
